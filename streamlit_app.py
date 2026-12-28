@@ -126,11 +126,7 @@ st.markdown(
             border-radius: 10px !important;
         }
 
-        .stTextInput input {
-            font-size: 1.15rem !important;
-            padding: 0.65rem 0.9rem !important;
-        }
-        .stTextInput label, .stFileUploader label {
+        .stFileUploader label {
             font-size: 1.15rem !important;
             font-weight: 600 !important;
         }
@@ -172,7 +168,6 @@ st.write(f"**Dataset Fruit / Item List ({len(class_names)}):** " + ", ".join(cla
 left, right = st.columns([1.05, 1], gap="large")
 with left:
     uploaded = st.file_uploader("Upload Fruit Image", type=["jpg", "jpeg", "png", "webp"])
-    note = st.text_input("Optional Label / Note", placeholder="e.g. sample 1")
     submit = st.button("Submit", type="primary")
     if uploaded is not None:
         image = Image.open(uploaded).convert("RGB")
@@ -242,8 +237,6 @@ if submit:
 
         if top1_conf < CONF_THRESHOLD or margin < MARGIN_THRESHOLD:
             entry = f"{top1_label} ({top1_conf * 100:.1f}%, margin {margin * 100:+.1f}%)"
-            if note.strip():
-                entry += f" — {note.strip()}"
             st.session_state.unidentified.append(entry)
             st.session_state.last_prediction = {
                 "label": top1_label,
