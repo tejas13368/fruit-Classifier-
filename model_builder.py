@@ -11,6 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
 CLASSES_PATH = ARTIFACTS_DIR / "class_names.json"
 WEIGHTS_PATH = ARTIFACTS_DIR / "model.weights.h5"
+ROOT_WEIGHTS_PATH = BASE_DIR / "model.weights.h5"
 
 
 def _get_weights_url() -> str:
@@ -24,13 +25,15 @@ def _get_weights_url() -> str:
 
 
 def ensure_weights_file() -> Path:
-    if WEIGHTS_PATH.exists() and WEIGHTS_PATH.stat().st_size > 0:
-        return WEIGHTS_PATH
+    for candidate in (WEIGHTS_PATH, ROOT_WEIGHTS_PATH):
+        if candidate.exists() and candidate.stat().st_size > 0:
+            return candidate
 
     url = _get_weights_url()
     if not url:
         raise FileNotFoundError(
-            "Missing artifacts/model.weights.h5. Commit it or set WEIGHTS_DOWNLOAD_URL."
+            "Missing model.weights.h5 (checked artifacts/model.weights.h5 and repo root). "
+            "Commit it or set WEIGHTS_DOWNLOAD_URL."
         )
 
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
