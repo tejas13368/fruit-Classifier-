@@ -95,8 +95,8 @@ prompts = [f"a photo of a fresh {name}" for name in class_names]
 
 if "unidentified" not in st.session_state:
     st.session_state.unidentified = []
-if "last_benefit" not in st.session_state:
-    st.session_state.last_benefit = BENEFITS_NOTE
+if "last_prediction" not in st.session_state:
+    st.session_state.last_prediction = None
 
 st.title("Fruit Classifier, Body Benefits & Unidentified Tracker")
 st.caption(
@@ -119,8 +119,7 @@ with left:
 with right:
     status_box = st.empty()
     benefits_box = st.empty()
-    benefits_box.info(st.session_state.last_benefit)
-    st.caption("Educational prototype only — not medical advice.")
+    disclaimer_box = st.empty()
     top5_box = st.empty()
     st.subheader("Unidentified Tracker")
     tracker_box = st.empty()
@@ -133,7 +132,21 @@ def render_tracker():
         tracker_box.markdown("\n".join(f"- {x}" for x in st.session_state.unidentified))
 
 
+def render_prediction():
+    pred = st.session_state.last_prediction
+    if not pred:
+        return
+    if pred["ok"]:
+        status_box.success(pred["status"])
+    else:
+        status_box.error(pred["status"])
+    benefits_box.info(pred["benefit"])
+    disclaimer_box.caption("Educational prototype only — not medical advice.")
+    top5_box.markdown("**Top 5**\n" + "\n".join(pred["top5"]))
+
+
 render_tracker()
+render_prediction()
 
 if submit:
     if image is None:
@@ -158,30 +171,39 @@ if submit:
         top2_conf = float(probs[int(order[1])]) if len(order) > 1 else 0.0
         margin = top1_conf - top2_conf
 
+        top5_lines = [
+            f"- {class_names[int(i)]}: {probs[int(i)] * 100:.1f}%"
+            for i in order[:5]
+        ]
+
         if top1_conf < CONF_THRESHOLD or margin < MARGIN_THRESHOLD:
             entry = f"{top1_label} ({top1_conf * 100:.1f}%, margin {margin * 100:+.1f}%)"
             if note.strip():
                 entry += f" — {note.strip()}"
             st.session_state.unidentified.append(entry)
-            status_box.error(
-                f"**Unidentified** (closest: {top1_label}, {top1_conf * 100:.1f}%, "
-                f"margin {margin * 100:+.1f}%)"
-            )
-            st.session_state.last_benefit = BENEFITS_NOTE
+            st.session_state.last_prediction = {
+                "label": top1_label,
+                "ok": False,
+                "status": (
+                    f"**Unidentified** (closest: {top1_label}, {top1_conf * 100:.1f}%, "
+                    f"margin {margin * 100:+.1f}%)"
+                ),
+                "benefit": get_benefits(top1_label),
+                "top5": top5_lines,
+            }
         else:
-            status_box.success(
-                f"**{top1_label}** ({top1_conf * 100:.1f}% confidence, "
-                f"{margin * 100:+.1f}% margin)"
-            )
-            st.session_state.last_benefit = get_benefits(top1_label)
+            st.session_state.last_prediction = {
+                "label": top1_label,
+                "ok": True,
+                "status": (
+                    f"**{top1_label}** ({top1_conf * 100:.1f}% confidence, "
+                    f"{margin * 100:+.1f}% margin)"
+                ),
+                "benefit": get_benefits(top1_label),
+                "top5": top5_lines,
+            }
 
-        benefits_box.info(st.session_state.last_benefit)
-
-        top5_lines = [
-            f"- {class_names[int(i)]}: {probs[int(i)] * 100:.1f}%"
-            for i in order[:5]
-        ]
-        top5_box.markdown("**Top 5**\n" + "\n".join(top5_lines))
+        render_prediction()
         render_tracker()
 
 with st.expander("View All 33 Body Benefits"):
