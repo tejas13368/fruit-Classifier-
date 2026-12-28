@@ -145,6 +145,9 @@ st.markdown(
 
         [data-testid="stImage"] img {
             border-radius: 12px;
+            max-height: 360px;
+            width: auto !important;
+            object-fit: contain;
         }
     </style>
     """,
@@ -173,7 +176,7 @@ with left:
     submit = st.button("Submit", type="primary")
     if uploaded is not None:
         image = Image.open(uploaded).convert("RGB")
-        st.image(image, caption="Preview", use_container_width=True)
+        st.image(image, caption="Preview", width=360)
     else:
         image = None
 
