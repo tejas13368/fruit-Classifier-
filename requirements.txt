@@ -1,5 +1,7 @@
-streamlit>=1.41.1
-tensorflow-cpu
-h5py
-pillow>=11.0.0
-numpy>=2.0.2
+streamlit
+torch
+transformers
+sentencepiece
+protobuf
+pillow
+numpy
