@@ -20,15 +20,44 @@ BENEFITS_NOTE = (
     "not medical advice)."
 )
 
-FALLBACK_CLASSES = [
-    "Apple Braeburn", "Apple Granny Smith", "Apricot", "Avocado", "Banana",
-    "Blueberry", "Cactus fruit", "Cantaloupe", "Cherry", "Clementine",
-    "Corn", "Cucumber Ripe", "Grape Blue", "Kiwi", "Lemon", "Limes",
-    "Mango", "Onion White", "Orange", "Papaya", "Passion Fruit", "Peach",
-    "Pear", "Pepper Green", "Pepper Red", "Pineapple", "Plum",
-    "Pomegranate", "Potato Red", "Raspberry", "Strawberry", "Tomato",
-    "Watermelon",
-]
+BENEFITS_BY_CLASS = {
+    "Apple Braeburn": "Supports digestion with soluble fiber (pectin) and provides polyphenols and vitamin C.",
+    "Apple Granny Smith": "Tart, lower-sugar apple rich in dietary fiber and antioxidants for gut and metabolic support.",
+    "Apricot": "Provides beta-carotene (vitamin A precursor), potassium, and hydration for skin and eye health.",
+    "Avocado": "Supplies monounsaturated fats, fiber, folate, and potassium for satiety and nutrient absorption.",
+    "Banana": "Quick energy source with potassium, vitamin B6, and resistant starch (especially when slightly green).",
+    "Blueberry": "Packed with anthocyanins and vitamin C to help counter oxidative stress.",
+    "Cactus fruit": "Hydrating prickly pear option offering fiber, magnesium, and betalain antioxidants.",
+    "Cantaloupe": "High-water melon with beta-carotene and vitamin C for hydration and immune support.",
+    "Cherry": "Offers polyphenols, potassium, and vitamin C to support recovery after physical activity.",
+    "Clementine": "Easy-peel citrus providing vitamin C, hesperidin, and hydration.",
+    "Corn": "Provides insoluble fiber, carotenoids (lutein/zeaxanthin), and steady carbohydrate energy.",
+    "Cucumber Ripe": "Mostly water with electrolytes and silica for light hydration.",
+    "Grape Blue": "Contains resveratrol/anthocyanins and polyphenols alongside hydration.",
+    "Kiwi": "High in vitamin C, vitamin K, and actinidin enzyme to aid protein digestion.",
+    "Lemon": "Rich in vitamin C and citric acid; typically used for flavor, dressings, and hydration.",
+    "Limes": "Provides vitamin C and citrus flavonoids for culinary acid balance and hydration.",
+    "Mango": "Supplies vitamins A and C, folate, and polyphenols for immune and skin support.",
+    "Onion White": "Culinary allium with quercetin and prebiotic fibers that support gut microbes.",
+    "Orange": "Classic source of vitamin C, folate, and soluble fiber.",
+    "Papaya": "Provides vitamin C, carotenoids, and papain enzyme to support digestion.",
+    "Passion Fruit": "High-fiber pulp with vitamin C and polyphenols.",
+    "Peach": "Hydrating stone fruit with vitamin C, beta-carotene, and gentle fiber.",
+    "Pear": "Gentle soluble fiber and hydration to support regularity.",
+    "Pepper Green": "Crisp, lower-sugar vegetable with vitamin C and carotenoids.",
+    "Pepper Red": "Very high in vitamin C and capsanthin/beta-carotene antioxidants.",
+    "Pineapple": "Provides vitamin C, manganese, and bromelain enzyme.",
+    "Plum": "Offers polyphenols, sorbitol/fiber for digestion, and vitamin K.",
+    "Pomegranate": "Rich in punicalagins/ellagitannins and polyphenols for antioxidant support.",
+    "Potato Red": "Provides potassium, vitamin B6, and resistant starch (cooled) for sustained energy.",
+    "Raspberry": "Very high fiber-to-sugar ratio with ellagitannins and vitamin C.",
+    "Strawberry": "Low-calorie berry high in vitamin C, manganese, and polyphenols.",
+    "Tomato": "Provides lycopene (especially when cooked with a little oil), potassium, and vitamin C.",
+    "Watermelon": "High-water hydration with citrulline and lycopene.",
+}
+
+BENEFITS_MAP = {k.strip().lower(): v for k, v in BENEFITS_BY_CLASS.items()}
+FALLBACK_CLASSES = list(BENEFITS_BY_CLASS.keys())
 
 
 def load_classes() -> list[str]:
@@ -37,6 +66,18 @@ def load_classes() -> list[str]:
         if isinstance(data, list) and data:
             return [str(x) for x in data]
     return FALLBACK_CLASSES
+
+
+def get_benefits(label: str | None) -> str:
+    if not label:
+        return BENEFITS_NOTE
+    detail = BENEFITS_MAP.get(label.strip().lower())
+    if not detail:
+        return BENEFITS_NOTE
+    return (
+        f"{label} — Body Benefits: {detail} "
+        "(Educational information only, not medical advice.)"
+    )
 
 
 @st.cache_resource
@@ -54,6 +95,8 @@ prompts = [f"a photo of a fresh {name}" for name in class_names]
 
 if "unidentified" not in st.session_state:
     st.session_state.unidentified = []
+if "last_benefit" not in st.session_state:
+    st.session_state.last_benefit = BENEFITS_NOTE
 
 st.title("Fruit Classifier, Body Benefits & Unidentified Tracker")
 st.caption(
@@ -69,23 +112,26 @@ with left:
     submit = st.button("Submit", type="primary")
     if uploaded is not None:
         image = Image.open(uploaded).convert("RGB")
-        st.image(image, caption="Preview", use_container_width=True)
+        st.image(image, caption="Preview", width="stretch")
     else:
         image = None
 
 with right:
     status_box = st.empty()
-    st.info(BENEFITS_NOTE)
+    benefits_box = st.empty()
+    benefits_box.info(st.session_state.last_benefit)
     st.caption("Educational prototype only — not medical advice.")
     top5_box = st.empty()
     st.subheader("Unidentified Tracker")
     tracker_box = st.empty()
+
 
 def render_tracker():
     if not st.session_state.unidentified:
         tracker_box.markdown("None yet.")
     else:
         tracker_box.markdown("\n".join(f"- {x}" for x in st.session_state.unidentified))
+
 
 render_tracker()
 
@@ -121,11 +167,15 @@ if submit:
                 f"**Unidentified** (closest: {top1_label}, {top1_conf * 100:.1f}%, "
                 f"margin {margin * 100:+.1f}%)"
             )
+            st.session_state.last_benefit = BENEFITS_NOTE
         else:
             status_box.success(
                 f"**{top1_label}** ({top1_conf * 100:.1f}% confidence, "
                 f"{margin * 100:+.1f}% margin)"
             )
+            st.session_state.last_benefit = get_benefits(top1_label)
+
+        benefits_box.info(st.session_state.last_benefit)
 
         top5_lines = [
             f"- {class_names[int(i)]}: {probs[int(i)] * 100:.1f}%"
@@ -133,3 +183,7 @@ if submit:
         ]
         top5_box.markdown("**Top 5**\n" + "\n".join(top5_lines))
         render_tracker()
+
+with st.expander("View All 33 Body Benefits"):
+    for name in class_names:
+        st.markdown(f"- {get_benefits(name)}")
