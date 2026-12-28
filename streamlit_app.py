@@ -90,6 +90,67 @@ def load_model():
 
 
 st.set_page_config(page_title="Fruit Classifier", layout="wide")
+
+st.markdown(
+    """
+    <style>
+        .block-container {
+            padding-top: 2rem;
+            padding-bottom: 3rem;
+            max-width: 96%;
+        }
+
+        html, body, [class*="css"], .stMarkdown, .stText, p, li {
+            font-size: 19px !important;
+            line-height: 1.55 !important;
+        }
+
+        h1 {
+            font-size: 2.6rem !important;
+            font-weight: 700 !important;
+            margin-bottom: 0.4rem !important;
+        }
+        h2, .stSubheader, [data-testid="stHeading"] h3 {
+            font-size: 1.75rem !important;
+            margin-top: 1.2rem !important;
+        }
+
+        .stCaption, [data-testid="stCaptionContainer"] {
+            font-size: 1.05rem !important;
+        }
+
+        .stButton > button {
+            font-size: 1.2rem !important;
+            font-weight: 600 !important;
+            padding: 0.75rem 1.8rem !important;
+            border-radius: 10px !important;
+        }
+
+        .stTextInput input {
+            font-size: 1.15rem !important;
+            padding: 0.65rem 0.9rem !important;
+        }
+        .stTextInput label, .stFileUploader label {
+            font-size: 1.15rem !important;
+            font-weight: 600 !important;
+        }
+        [data-testid="stFileUploaderDropzone"] {
+            padding: 1.35rem !important;
+        }
+
+        [data-testid="stAlert"] p {
+            font-size: 1.2rem !important;
+            line-height: 1.5 !important;
+        }
+
+        [data-testid="stImage"] img {
+            border-radius: 12px;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 class_names = load_classes()
 prompts = [f"a photo of a fresh {name}" for name in class_names]
 
@@ -105,14 +166,14 @@ st.caption(
 )
 st.write(f"**Dataset Fruit / Item List ({len(class_names)}):** " + ", ".join(class_names))
 
-left, right = st.columns([1, 1])
+left, right = st.columns([1.05, 1], gap="large")
 with left:
     uploaded = st.file_uploader("Upload Fruit Image", type=["jpg", "jpeg", "png", "webp"])
     note = st.text_input("Optional Label / Note", placeholder="e.g. sample 1")
     submit = st.button("Submit", type="primary")
     if uploaded is not None:
         image = Image.open(uploaded).convert("RGB")
-        st.image(image, caption="Preview", width="stretch")
+        st.image(image, caption="Preview", use_container_width=True)
     else:
         image = None
 
